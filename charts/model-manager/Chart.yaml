@@ -1,0 +1,7 @@
+apiVersion: v2
+name: model-manager
+description: Deploy the model-manager controller and its custom resource definitions
+type: application
+version: 0.1.0
+appVersion: "dev"
+kubeVersion: ">=1.29.0-0"

@@ -1,0 +1,24 @@
+name: Bug report
+description: Report a reproducible problem (no credentials or private vulnerability details)
+labels: [bug]
+body:
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Commit/image digest, chart version, Kubernetes/engine version, architecture and storage.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include minimal sanitized CRs and relevant conditions/events. Never include tokens or kubeconfig.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true

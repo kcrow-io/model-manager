@@ -1,0 +1,10 @@
+bin/
+artifacts/
+.git/
+.github/
+charts/
+examples/
+docs/
+.tmp*/
+**/.tmp*/
+**/__pycache__/

@@ -1,0 +1,17 @@
+name: Feature request
+description: Discuss a concrete use case before implementation
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and use case
+      description: What cannot be achieved with the current APIs and tools?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution and alternatives
+      description: Include relevant API, security, storage or compatibility impacts.
+    validations:
+      required: true

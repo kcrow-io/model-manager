@@ -1,0 +1,1324 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.23.0
+  name: modeltests.models.modelmanager.io
+spec:
+  group: models.modelmanager.io
+  names:
+    kind: ModelTest
+    listKind: ModelTestList
+    plural: modeltests
+    shortNames:
+    - mt
+    singular: modeltest
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .status.phase
+      name: Phase
+      type: string
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            properties:
+              checks:
+                default:
+                - MinimalRequest
+                items:
+                  enum:
+                  - Startup
+                  - MinimalRequest
+                  - Quality
+                  - Performance
+                  type: string
+                maxItems: 4
+                minItems: 1
+                type: array
+                x-kubernetes-list-type: set
+              dataset:
+                properties:
+                  path:
+                    description: RelativePath rejects absolute paths, backslashes
+                      and parent traversal. Symlinks require tool-side checks.
+                    maxLength: 1024
+                    pattern: ^([.]|([.]?[^./\\][^/\\]*|[.][.][^/\\]+))(/([.]|[.]?[^./\\][^/\\]*|[.][.][^/\\]+))*$
+                    type: string
+                  pvcRef:
+                    description: LocalObjectReference cannot cross a namespace boundary.
+                    properties:
+                      name:
+                        maxLength: 253
+                        minLength: 1
+                        type: string
+                    required:
+                    - name
+                    type: object
+                required:
+                - path
+                - pvcRef
+                type: object
+              deployRef:
+                description: LocalObjectReference cannot cross a namespace boundary.
+                properties:
+                  name:
+                    maxLength: 253
+                    minLength: 1
+                    type: string
+                required:
+                - name
+                type: object
+              fixtures:
+                items:
+                  description: |-
+                    TestFixture supplies fixed-protocol input, not a script or arbitrary request template.
+                    Media paths refer to the read-only dataset mount.
+                  properties:
+                    assertions:
+                      properties:
+                        expectedDimensions:
+                          format: int32
+                          minimum: 1
+                          type: integer
+                        expectedItems:
+                          format: int32
+                          minimum: 1
+                          type: integer
+                        imageHeight:
+                          format: int32
+                          minimum: 1
+                          type: integer
+                        imageWidth:
+                          format: int32
+                          minimum: 1
+                          type: integer
+                        sampleRate:
+                          format: int32
+                          minimum: 1
+                          type: integer
+                      type: object
+                    audioPath:
+                      description: RelativePath rejects absolute paths, backslashes
+                        and parent traversal. Symlinks require tool-side checks.
+                      maxLength: 1024
+                      pattern: ^([.]|([.]?[^./\\][^/\\]*|[.][.][^/\\]+))(/([.]|[.]?[^./\\][^/\\]*|[.][.][^/\\]+))*$
+                      type: string
+                    documents:
+                      items:
+                        type: string
+                      maxItems: 128
+                      type: array
+                    imagePath:
+                      description: RelativePath rejects absolute paths, backslashes
+                        and parent traversal. Symlinks require tool-side checks.
+                      maxLength: 1024
+                      pattern: ^([.]|([.]?[^./\\][^/\\]*|[.][.][^/\\]+))(/([.]|[.]?[^./\\][^/\\]*|[.][.][^/\\]+))*$
+                      type: string
+                    name:
+                      minLength: 1
+                      type: string
+                    references:
+                      items:
+                        type: string
+                      maxItems: 32
+                      type: array
+                    task:
+                      description: TaskType names a task. Engine/protocol compatibility
+                        is checked by the fixed executor.
+                      maxLength: 64
+                      minLength: 1
+                      type: string
+                    textInput:
+                      maxLength: 16384
+                      type: string
+                  required:
+                  - name
+                  - task
+                  type: object
+                maxItems: 64
+                type: array
+                x-kubernetes-list-map-keys:
+                - name
+                x-kubernetes-list-type: map
+              mode:
+                default: Online
+                enum:
+                - Online
+                - Isolated
+                type: string
+              performance:
+                properties:
+                  concurrency:
+                    default: 1
+                    format: int32
+                    maximum: 1024
+                    minimum: 1
+                    type: integer
+                  duration:
+                    description: PositiveDuration is bounded to avoid effectively
+                      unbounded Jobs.
+                    pattern: ^([0-9]+(\.[0-9]+)?(h|m|s|ms))+$
+                    type: string
+                    x-kubernetes-validations:
+                    - message: duration must be positive and at most 168h
+                      rule: duration(self) > duration('0s') && duration(self) <= duration('168h')
+                  requestCount:
+                    format: int64
+                    minimum: 1
+                    type: integer
+                  streaming:
+                    default: false
+                    type: boolean
+                type: object
+                x-kubernetes-validations:
+                - message: specify exactly one of requestCount or duration
+                  rule: has(self.requestCount) != has(self.duration)
+              tasks:
+                description: Empty means all tasks declared by the execution-time
+                  deployment snapshot.
+                items:
+                  description: TaskType names a task. Engine/protocol compatibility
+                    is checked by the fixed executor.
+                  maxLength: 64
+                  minLength: 1
+                  type: string
+                maxItems: 32
+                type: array
+                x-kubernetes-list-type: set
+              timeout:
+                default:
+                  request: 2m
+                  startup: 20m
+                  total: 60m
+                properties:
+                  request:
+                    default: 2m
+                    description: PositiveDuration is bounded to avoid effectively
+                      unbounded Jobs.
+                    pattern: ^([0-9]+(\.[0-9]+)?(h|m|s|ms))+$
+                    type: string
+                    x-kubernetes-validations:
+                    - message: duration must be positive and at most 168h
+                      rule: duration(self) > duration('0s') && duration(self) <= duration('168h')
+                  startup:
+                    default: 20m
+                    description: PositiveDuration is bounded to avoid effectively
+                      unbounded Jobs.
+                    pattern: ^([0-9]+(\.[0-9]+)?(h|m|s|ms))+$
+                    type: string
+                    x-kubernetes-validations:
+                    - message: duration must be positive and at most 168h
+                      rule: duration(self) > duration('0s') && duration(self) <= duration('168h')
+                  total:
+                    default: 60m
+                    description: PositiveDuration is bounded to avoid effectively
+                      unbounded Jobs.
+                    pattern: ^([0-9]+(\.[0-9]+)?(h|m|s|ms))+$
+                    type: string
+                    x-kubernetes-validations:
+                    - message: duration must be positive and at most 168h
+                      rule: duration(self) > duration('0s') && duration(self) <= duration('168h')
+                type: object
+            required:
+            - deployRef
+            type: object
+            x-kubernetes-validations:
+            - message: test spec is immutable; create a new ModelTest to rerun
+              rule: self == oldSelf
+            - message: Quality requires a dataset
+              rule: '!self.checks.exists(c, c == ''Quality'') || has(self.dataset)'
+            - message: Performance requires performance settings
+              rule: '!self.checks.exists(c, c == ''Performance'') || has(self.performance)'
+          status:
+            properties:
+              artifacts:
+                items:
+                  properties:
+                    complete:
+                      type: boolean
+                    digest:
+                      type: string
+                    kind:
+                      type: string
+                    path:
+                      description: RelativePath rejects absolute paths, backslashes
+                        and parent traversal. Symlinks require tool-side checks.
+                      maxLength: 1024
+                      pattern: ^([.]|([.]?[^./\\][^/\\]*|[.][.][^/\\]+))(/([.]|[.]?[^./\\][^/\\]*|[.][.][^/\\]+))*$
+                      type: string
+                    reason:
+                      type: string
+                    sizeBytes:
+                      format: int64
+                      type: integer
+                    truncated:
+                      type: boolean
+                  required:
+                  - complete
+                  - kind
+                  - path
+                  type: object
+                maxItems: 32
+                type: array
+              attempt:
+                description: AttemptIdentity distinguishes stale Job and tool results
+                  from the current execution.
+                properties:
+                  id:
+                    type: string
+                  jobRef:
+                    description: ObjectReference contains enough information to let
+                      you inspect or modify the referred object.
+                    properties:
+                      apiVersion:
+                        description: API version of the referent.
+                        type: string
+                      fieldPath:
+                        description: |-
+                          If referring to a piece of an object instead of an entire object, this string
+                          should contain a valid JSON/Go field access statement, such as desiredState.manifest.containers[2].
+                          For example, if the object reference is to a container within a pod, this would take on a value like:
+                          "spec.containers{name}" (where "name" refers to the name of the container that triggered
+                          the event) or if no container name is specified "spec.containers[2]" (container with
+                          index 2 in this pod). This syntax is chosen only to have some well-defined way of
+                          referencing a part of an object.
+                        type: string
+                      kind:
+                        description: |-
+                          Kind of the referent.
+                          More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+                        type: string
+                      name:
+                        description: |-
+                          Name of the referent.
+                          More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                        type: string
+                      namespace:
+                        description: |-
+                          Namespace of the referent.
+                          More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/
+                        type: string
+                      resourceVersion:
+                        description: |-
+                          Specific resourceVersion to which this reference is made, if any.
+                          More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#concurrency-control-and-consistency
+                        type: string
+                      uid:
+                        description: |-
+                          UID of the referent.
+                          More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#uids
+                        type: string
+                    type: object
+                    x-kubernetes-map-type: atomic
+                  number:
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  startedAt:
+                    format: date-time
+                    type: string
+                required:
+                - id
+                - number
+                type: object
+              authorization:
+                description: ExecutionAuthorization is a durable handshake for the
+                  controlled engine launcher.
+                properties:
+                  attemptID:
+                    type: string
+                  authorizationRef:
+                    description: SnapshotReference identifies an immutable controller-owned
+                      ConfigMap.
+                    properties:
+                      digest:
+                        type: string
+                      ref:
+                        description: ObjectReference contains enough information to
+                          let you inspect or modify the referred object.
+                        properties:
+                          apiVersion:
+                            description: API version of the referent.
+                            type: string
+                          fieldPath:
+                            description: |-
+                              If referring to a piece of an object instead of an entire object, this string
+                              should contain a valid JSON/Go field access statement, such as desiredState.manifest.containers[2].
+                              For example, if the object reference is to a container within a pod, this would take on a value like:
+                              "spec.containers{name}" (where "name" refers to the name of the container that triggered
+                              the event) or if no container name is specified "spec.containers[2]" (container with
+                              index 2 in this pod). This syntax is chosen only to have some well-defined way of
+                              referencing a part of an object.
+                            type: string
+                          kind:
+                            description: |-
+                              Kind of the referent.
+                              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+                            type: string
+                          name:
+                            description: |-
+                              Name of the referent.
+                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                            type: string
+                          namespace:
+                            description: |-
+                              Namespace of the referent.
+                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/
+                            type: string
+                          resourceVersion:
+                            description: |-
+                              Specific resourceVersion to which this reference is made, if any.
+                              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#concurrency-control-and-consistency
+                            type: string
+                          uid:
+                            description: |-
+                              UID of the referent.
+                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#uids
+                            type: string
+                        type: object
+                        x-kubernetes-map-type: atomic
+                    required:
+                    - digest
+                    - ref
+                    type: object
+                  authorizedAt:
+                    format: date-time
+                    type: string
+                  runtimeRevision:
+                    type: string
+                  snapshotDigest:
+                    type: string
+                required:
+                - attemptID
+                - authorizedAt
+                - runtimeRevision
+                - snapshotDigest
+                type: object
+              cancelAcceptedAt:
+                description: Once set, cancellation is never cleared by the controller.
+                format: date-time
+                type: string
+              conditions:
+                items:
+                  description: Condition contains details for one aspect of the current
+                    state of this API Resource.
+                  properties:
+                    lastTransitionTime:
+                      description: |-
+                        lastTransitionTime is the last time the condition transitioned from one status to another.
+                        This should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.
+                      format: date-time
+                      type: string
+                    message:
+                      description: |-
+                        message is a human readable message indicating details about the transition.
+                        This may be an empty string.
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      description: |-
+                        observedGeneration represents the .metadata.generation that the condition was set based upon.
+                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
+                        with respect to the current state of the instance.
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      description: |-
+                        reason contains a programmatic identifier indicating the reason for the condition's last transition.
+                        Producers of specific condition types may define expected values and meanings for this field,
+                        and whether the values are considered a guaranteed API.
+                        The value should be a CamelCase string.
+                        This field may not be empty.
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      description: status of the condition, one of True, False, Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: type of condition in CamelCase or in foo.example.com/CamelCase.
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              deadline:
+                format: date-time
+                type: string
+              execution:
+                description: ExecutionSnapshot is persisted before authorization,
+                  and never selected at object creation.
+                properties:
+                  dataset:
+                    properties:
+                      manifestDigest:
+                        type: string
+                      ref:
+                        description: ObjectReference contains enough information to
+                          let you inspect or modify the referred object.
+                        properties:
+                          apiVersion:
+                            description: API version of the referent.
+                            type: string
+                          fieldPath:
+                            description: |-
+                              If referring to a piece of an object instead of an entire object, this string
+                              should contain a valid JSON/Go field access statement, such as desiredState.manifest.containers[2].
+                              For example, if the object reference is to a container within a pod, this would take on a value like:
+                              "spec.containers{name}" (where "name" refers to the name of the container that triggered
+                              the event) or if no container name is specified "spec.containers[2]" (container with
+                              index 2 in this pod). This syntax is chosen only to have some well-defined way of
+                              referencing a part of an object.
+                            type: string
+                          kind:
+                            description: |-
+                              Kind of the referent.
+                              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+                            type: string
+                          name:
+                            description: |-
+                              Name of the referent.
+                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                            type: string
+                          namespace:
+                            description: |-
+                              Namespace of the referent.
+                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/
+                            type: string
+                          resourceVersion:
+                            description: |-
+                              Specific resourceVersion to which this reference is made, if any.
+                              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#concurrency-control-and-consistency
+                            type: string
+                          uid:
+                            description: |-
+                              UID of the referent.
+                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#uids
+                            type: string
+                        type: object
+                        x-kubernetes-map-type: atomic
+                      version:
+                        type: string
+                    required:
+                    - manifestDigest
+                    - version
+                    type: object
+                  deployGeneration:
+                    format: int64
+                    type: integer
+                  deployRef:
+                    description: ObjectReference contains enough information to let
+                      you inspect or modify the referred object.
+                    properties:
+                      apiVersion:
+                        description: API version of the referent.
+                        type: string
+                      fieldPath:
+                        description: |-
+                          If referring to a piece of an object instead of an entire object, this string
+                          should contain a valid JSON/Go field access statement, such as desiredState.manifest.containers[2].
+                          For example, if the object reference is to a container within a pod, this would take on a value like:
+                          "spec.containers{name}" (where "name" refers to the name of the container that triggered
+                          the event) or if no container name is specified "spec.containers[2]" (container with
+                          index 2 in this pod). This syntax is chosen only to have some well-defined way of
+                          referencing a part of an object.
+                        type: string
+                      kind:
+                        description: |-
+                          Kind of the referent.
+                          More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+                        type: string
+                      name:
+                        description: |-
+                          Name of the referent.
+                          More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                        type: string
+                      namespace:
+                        description: |-
+                          Namespace of the referent.
+                          More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/
+                        type: string
+                      resourceVersion:
+                        description: |-
+                          Specific resourceVersion to which this reference is made, if any.
+                          More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#concurrency-control-and-consistency
+                        type: string
+                      uid:
+                        description: |-
+                          UID of the referent.
+                          More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#uids
+                        type: string
+                    type: object
+                    x-kubernetes-map-type: atomic
+                  fixtures:
+                    properties:
+                      manifestDigest:
+                        type: string
+                      ref:
+                        description: ObjectReference contains enough information to
+                          let you inspect or modify the referred object.
+                        properties:
+                          apiVersion:
+                            description: API version of the referent.
+                            type: string
+                          fieldPath:
+                            description: |-
+                              If referring to a piece of an object instead of an entire object, this string
+                              should contain a valid JSON/Go field access statement, such as desiredState.manifest.containers[2].
+                              For example, if the object reference is to a container within a pod, this would take on a value like:
+                              "spec.containers{name}" (where "name" refers to the name of the container that triggered
+                              the event) or if no container name is specified "spec.containers[2]" (container with
+                              index 2 in this pod). This syntax is chosen only to have some well-defined way of
+                              referencing a part of an object.
+                            type: string
+                          kind:
+                            description: |-
+                              Kind of the referent.
+                              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+                            type: string
+                          name:
+                            description: |-
+                              Name of the referent.
+                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                            type: string
+                          namespace:
+                            description: |-
+                              Namespace of the referent.
+                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/
+                            type: string
+                          resourceVersion:
+                            description: |-
+                              Specific resourceVersion to which this reference is made, if any.
+                              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#concurrency-control-and-consistency
+                            type: string
+                          uid:
+                            description: |-
+                              UID of the referent.
+                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#uids
+                            type: string
+                        type: object
+                        x-kubernetes-map-type: atomic
+                      version:
+                        type: string
+                    required:
+                    - manifestDigest
+                    - version
+                    type: object
+                  runtime:
+                    properties:
+                      artifactDigest:
+                        type: string
+                      artifactRef:
+                        description: ObjectReference contains enough information to
+                          let you inspect or modify the referred object.
+                        properties:
+                          apiVersion:
+                            description: API version of the referent.
+                            type: string
+                          fieldPath:
+                            description: |-
+                              If referring to a piece of an object instead of an entire object, this string
+                              should contain a valid JSON/Go field access statement, such as desiredState.manifest.containers[2].
+                              For example, if the object reference is to a container within a pod, this would take on a value like:
+                              "spec.containers{name}" (where "name" refers to the name of the container that triggered
+                              the event) or if no container name is specified "spec.containers[2]" (container with
+                              index 2 in this pod). This syntax is chosen only to have some well-defined way of
+                              referencing a part of an object.
+                            type: string
+                          kind:
+                            description: |-
+                              Kind of the referent.
+                              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+                            type: string
+                          name:
+                            description: |-
+                              Name of the referent.
+                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                            type: string
+                          namespace:
+                            description: |-
+                              Namespace of the referent.
+                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/
+                            type: string
+                          resourceVersion:
+                            description: |-
+                              Specific resourceVersion to which this reference is made, if any.
+                              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#concurrency-control-and-consistency
+                            type: string
+                          uid:
+                            description: |-
+                              UID of the referent.
+                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#uids
+                            type: string
+                        type: object
+                        x-kubernetes-map-type: atomic
+                      configSources:
+                        items:
+                          properties:
+                            digest:
+                              type: string
+                            key:
+                              type: string
+                            ref:
+                              description: ObjectReference contains enough information
+                                to let you inspect or modify the referred object.
+                              properties:
+                                apiVersion:
+                                  description: API version of the referent.
+                                  type: string
+                                fieldPath:
+                                  description: |-
+                                    If referring to a piece of an object instead of an entire object, this string
+                                    should contain a valid JSON/Go field access statement, such as desiredState.manifest.containers[2].
+                                    For example, if the object reference is to a container within a pod, this would take on a value like:
+                                    "spec.containers{name}" (where "name" refers to the name of the container that triggered
+                                    the event) or if no container name is specified "spec.containers[2]" (container with
+                                    index 2 in this pod). This syntax is chosen only to have some well-defined way of
+                                    referencing a part of an object.
+                                  type: string
+                                kind:
+                                  description: |-
+                                    Kind of the referent.
+                                    More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+                                  type: string
+                                name:
+                                  description: |-
+                                    Name of the referent.
+                                    More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                  type: string
+                                namespace:
+                                  description: |-
+                                    Namespace of the referent.
+                                    More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/
+                                  type: string
+                                resourceVersion:
+                                  description: |-
+                                    Specific resourceVersion to which this reference is made, if any.
+                                    More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#concurrency-control-and-consistency
+                                  type: string
+                                uid:
+                                  description: |-
+                                    UID of the referent.
+                                    More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#uids
+                                  type: string
+                              type: object
+                              x-kubernetes-map-type: atomic
+                          required:
+                          - digest
+                          - key
+                          - ref
+                          type: object
+                        type: array
+                      engine:
+                        enum:
+                        - vllm
+                        - vllm-omni
+                        type: string
+                      imageDigest:
+                        type: string
+                      snapshotDigest:
+                        type: string
+                      snapshots:
+                        items:
+                          description: SnapshotReference identifies an immutable controller-owned
+                            ConfigMap.
+                          properties:
+                            digest:
+                              type: string
+                            ref:
+                              description: ObjectReference contains enough information
+                                to let you inspect or modify the referred object.
+                              properties:
+                                apiVersion:
+                                  description: API version of the referent.
+                                  type: string
+                                fieldPath:
+                                  description: |-
+                                    If referring to a piece of an object instead of an entire object, this string
+                                    should contain a valid JSON/Go field access statement, such as desiredState.manifest.containers[2].
+                                    For example, if the object reference is to a container within a pod, this would take on a value like:
+                                    "spec.containers{name}" (where "name" refers to the name of the container that triggered
+                                    the event) or if no container name is specified "spec.containers[2]" (container with
+                                    index 2 in this pod). This syntax is chosen only to have some well-defined way of
+                                    referencing a part of an object.
+                                  type: string
+                                kind:
+                                  description: |-
+                                    Kind of the referent.
+                                    More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+                                  type: string
+                                name:
+                                  description: |-
+                                    Name of the referent.
+                                    More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                  type: string
+                                namespace:
+                                  description: |-
+                                    Namespace of the referent.
+                                    More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/
+                                  type: string
+                                resourceVersion:
+                                  description: |-
+                                    Specific resourceVersion to which this reference is made, if any.
+                                    More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#concurrency-control-and-consistency
+                                  type: string
+                                uid:
+                                  description: |-
+                                    UID of the referent.
+                                    More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#uids
+                                  type: string
+                              type: object
+                              x-kubernetes-map-type: atomic
+                          required:
+                          - digest
+                          - ref
+                          type: object
+                        type: array
+                    required:
+                    - artifactDigest
+                    - artifactRef
+                    - engine
+                    - imageDigest
+                    - snapshotDigest
+                    type: object
+                  runtimeRevision:
+                    type: string
+                  snapshots:
+                    description: Snapshots are test-owned so a Running isolated test
+                      survives deployment deletion.
+                    items:
+                      description: SnapshotReference identifies an immutable controller-owned
+                        ConfigMap.
+                      properties:
+                        digest:
+                          type: string
+                        ref:
+                          description: ObjectReference contains enough information
+                            to let you inspect or modify the referred object.
+                          properties:
+                            apiVersion:
+                              description: API version of the referent.
+                              type: string
+                            fieldPath:
+                              description: |-
+                                If referring to a piece of an object instead of an entire object, this string
+                                should contain a valid JSON/Go field access statement, such as desiredState.manifest.containers[2].
+                                For example, if the object reference is to a container within a pod, this would take on a value like:
+                                "spec.containers{name}" (where "name" refers to the name of the container that triggered
+                                the event) or if no container name is specified "spec.containers[2]" (container with
+                                index 2 in this pod). This syntax is chosen only to have some well-defined way of
+                                referencing a part of an object.
+                              type: string
+                            kind:
+                              description: |-
+                                Kind of the referent.
+                                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+                              type: string
+                            name:
+                              description: |-
+                                Name of the referent.
+                                More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                              type: string
+                            namespace:
+                              description: |-
+                                Namespace of the referent.
+                                More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/
+                              type: string
+                            resourceVersion:
+                              description: |-
+                                Specific resourceVersion to which this reference is made, if any.
+                                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#concurrency-control-and-consistency
+                              type: string
+                            uid:
+                              description: |-
+                                UID of the referent.
+                                More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#uids
+                              type: string
+                          type: object
+                          x-kubernetes-map-type: atomic
+                      required:
+                      - digest
+                      - ref
+                      type: object
+                    type: array
+                  targetPodRef:
+                    description: ObjectReference contains enough information to let
+                      you inspect or modify the referred object.
+                    properties:
+                      apiVersion:
+                        description: API version of the referent.
+                        type: string
+                      fieldPath:
+                        description: |-
+                          If referring to a piece of an object instead of an entire object, this string
+                          should contain a valid JSON/Go field access statement, such as desiredState.manifest.containers[2].
+                          For example, if the object reference is to a container within a pod, this would take on a value like:
+                          "spec.containers{name}" (where "name" refers to the name of the container that triggered
+                          the event) or if no container name is specified "spec.containers[2]" (container with
+                          index 2 in this pod). This syntax is chosen only to have some well-defined way of
+                          referencing a part of an object.
+                        type: string
+                      kind:
+                        description: |-
+                          Kind of the referent.
+                          More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+                        type: string
+                      name:
+                        description: |-
+                          Name of the referent.
+                          More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                        type: string
+                      namespace:
+                        description: |-
+                          Namespace of the referent.
+                          More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/
+                        type: string
+                      resourceVersion:
+                        description: |-
+                          Specific resourceVersion to which this reference is made, if any.
+                          More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#concurrency-control-and-consistency
+                        type: string
+                      uid:
+                        description: |-
+                          UID of the referent.
+                          More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#uids
+                        type: string
+                    type: object
+                    x-kubernetes-map-type: atomic
+                  tasks:
+                    items:
+                      description: ServingCapability is an explicit user declaration,
+                        not a scan or test conclusion.
+                      properties:
+                        api:
+                          description: APIType identifies a serving protocol, not
+                            an arbitrary URL.
+                          maxLength: 64
+                          minLength: 1
+                          type: string
+                        inputModalities:
+                          items:
+                            description: Modality is checked against the fixed executor's
+                              explicit protocol matrix.
+                            maxLength: 64
+                            minLength: 1
+                            type: string
+                          maxItems: 4
+                          minItems: 1
+                          type: array
+                          x-kubernetes-list-type: set
+                        outputModalities:
+                          items:
+                            description: Modality is checked against the fixed executor's
+                              explicit protocol matrix.
+                            maxLength: 64
+                            minLength: 1
+                            type: string
+                          maxItems: 4
+                          minItems: 1
+                          type: array
+                          x-kubernetes-list-type: set
+                        task:
+                          description: TaskType names a task. Engine/protocol compatibility
+                            is checked by the fixed executor.
+                          maxLength: 64
+                          minLength: 1
+                          type: string
+                      required:
+                      - api
+                      - inputModalities
+                      - outputModalities
+                      - task
+                      type: object
+                    type: array
+                  toolImageDigest:
+                    type: string
+                required:
+                - deployGeneration
+                - deployRef
+                - runtime
+                - runtimeRevision
+                - tasks
+                - toolImageDigest
+                type: object
+              finishedAt:
+                format: date-time
+                type: string
+              observedGeneration:
+                format: int64
+                type: integer
+              phase:
+                enum:
+                - Pending
+                - Preparing
+                - Running
+                - Succeeded
+                - Failed
+                - Cancelled
+                - TimedOut
+                type: string
+              results:
+                items:
+                  properties:
+                    artifacts:
+                      items:
+                        properties:
+                          complete:
+                            type: boolean
+                          digest:
+                            type: string
+                          kind:
+                            type: string
+                          path:
+                            description: RelativePath rejects absolute paths, backslashes
+                              and parent traversal. Symlinks require tool-side checks.
+                            maxLength: 1024
+                            pattern: ^([.]|([.]?[^./\\][^/\\]*|[.][.][^/\\]+))(/([.]|[.]?[^./\\][^/\\]*|[.][.][^/\\]+))*$
+                            type: string
+                          reason:
+                            type: string
+                          sizeBytes:
+                            format: int64
+                            type: integer
+                          truncated:
+                            type: boolean
+                        required:
+                        - complete
+                        - kind
+                        - path
+                        type: object
+                      maxItems: 32
+                      type: array
+                    check:
+                      enum:
+                      - Startup
+                      - MinimalRequest
+                      - Quality
+                      - Performance
+                      type: string
+                    dependency:
+                      type: boolean
+                    message:
+                      maxLength: 2048
+                      type: string
+                    outcome:
+                      enum:
+                      - Passed
+                      - Failed
+                      - Skipped
+                      - NotObserved
+                      type: string
+                    performance:
+                      properties:
+                        completedRequests:
+                          format: int64
+                          type: integer
+                        failedRequests:
+                          format: int64
+                          type: integer
+                        firstContentMilliseconds:
+                          properties:
+                            p50:
+                              description: MetricValue is decimal text because Kubernetes
+                                schemas do not support non-finite numbers.
+                              pattern: ^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$
+                              type: string
+                            p90:
+                              description: MetricValue is decimal text because Kubernetes
+                                schemas do not support non-finite numbers.
+                              pattern: ^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$
+                              type: string
+                            p95:
+                              description: MetricValue is decimal text because Kubernetes
+                                schemas do not support non-finite numbers.
+                              pattern: ^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$
+                              type: string
+                            p99:
+                              description: MetricValue is decimal text because Kubernetes
+                                schemas do not support non-finite numbers.
+                              pattern: ^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$
+                              type: string
+                          type: object
+                        imagesPerSecond:
+                          description: MetricValue is decimal text because Kubernetes
+                            schemas do not support non-finite numbers.
+                          pattern: ^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$
+                          type: string
+                        inputAudioSeconds:
+                          description: MetricValue is decimal text because Kubernetes
+                            schemas do not support non-finite numbers.
+                          pattern: ^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$
+                          type: string
+                        latencyMilliseconds:
+                          properties:
+                            p50:
+                              description: MetricValue is decimal text because Kubernetes
+                                schemas do not support non-finite numbers.
+                              pattern: ^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$
+                              type: string
+                            p90:
+                              description: MetricValue is decimal text because Kubernetes
+                                schemas do not support non-finite numbers.
+                              pattern: ^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$
+                              type: string
+                            p95:
+                              description: MetricValue is decimal text because Kubernetes
+                                schemas do not support non-finite numbers.
+                              pattern: ^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$
+                              type: string
+                            p99:
+                              description: MetricValue is decimal text because Kubernetes
+                                schemas do not support non-finite numbers.
+                              pattern: ^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$
+                              type: string
+                          type: object
+                        nonExclusive:
+                          type: boolean
+                        outputAudioSeconds:
+                          description: MetricValue is decimal text because Kubernetes
+                            schemas do not support non-finite numbers.
+                          pattern: ^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$
+                          type: string
+                        outputTokensPerSecond:
+                          description: MetricValue is decimal text because Kubernetes
+                            schemas do not support non-finite numbers.
+                          pattern: ^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$
+                          type: string
+                        realTimeFactor:
+                          description: MetricValue is decimal text because Kubernetes
+                            schemas do not support non-finite numbers.
+                          pattern: ^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$
+                          type: string
+                        requestsPerSecond:
+                          description: MetricValue is decimal text because Kubernetes
+                            schemas do not support non-finite numbers.
+                          pattern: ^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$
+                          type: string
+                        successRate:
+                          description: MetricValue is decimal text because Kubernetes
+                            schemas do not support non-finite numbers.
+                          pattern: ^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$
+                          type: string
+                        timedOutRequests:
+                          format: int64
+                          type: integer
+                        vectorsPerSecond:
+                          description: MetricValue is decimal text because Kubernetes
+                            schemas do not support non-finite numbers.
+                          pattern: ^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$
+                          type: string
+                        warmupIncluded:
+                          type: boolean
+                        windowSeconds:
+                          description: MetricValue is decimal text because Kubernetes
+                            schemas do not support non-finite numbers.
+                          pattern: ^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$
+                          type: string
+                      required:
+                      - completedRequests
+                      - failedRequests
+                      - nonExclusive
+                      - timedOutRequests
+                      - warmupIncluded
+                      - windowSeconds
+                      type: object
+                    quality:
+                      properties:
+                        cer:
+                          description: MetricValue is decimal text because Kubernetes
+                            schemas do not support non-finite numbers.
+                          pattern: ^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$
+                          type: string
+                        evaluatedSamples:
+                          format: int64
+                          type: integer
+                        exactMatch:
+                          description: MetricValue is decimal text because Kubernetes
+                            schemas do not support non-finite numbers.
+                          pattern: ^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$
+                          type: string
+                        failedSamples:
+                          format: int64
+                          type: integer
+                        normalizationVersion:
+                          type: string
+                        tokenF1:
+                          description: MetricValue is decimal text because Kubernetes
+                            schemas do not support non-finite numbers.
+                          pattern: ^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$
+                          type: string
+                        wer:
+                          description: MetricValue is decimal text because Kubernetes
+                            schemas do not support non-finite numbers.
+                          pattern: ^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$
+                          type: string
+                      required:
+                      - evaluatedSamples
+                      - failedSamples
+                      - normalizationVersion
+                      type: object
+                    reason:
+                      type: string
+                    task:
+                      description: TaskType names a task. Engine/protocol compatibility
+                        is checked by the fixed executor.
+                      maxLength: 64
+                      minLength: 1
+                      type: string
+                    unobserved:
+                      description: Missing observations must be explicit, not zero-valued
+                        measurements.
+                      items:
+                        description: Diagnostic is bounded evidence rather than unstructured
+                          tool output.
+                        properties:
+                          code:
+                            type: string
+                          message:
+                            maxLength: 2048
+                            type: string
+                          path:
+                            type: string
+                        required:
+                        - code
+                        - message
+                        type: object
+                      maxItems: 64
+                      type: array
+                  required:
+                  - check
+                  - dependency
+                  - outcome
+                  type: object
+                maxItems: 256
+                type: array
+              startedAt:
+                format: date-time
+                type: string
+              toolResult:
+                description: ToolResultReference permits restart-safe publication
+                  before Job cleanup.
+                properties:
+                  attemptID:
+                    type: string
+                  complete:
+                    type: boolean
+                  digest:
+                    type: string
+                  reportPath:
+                    type: string
+                  resourceUID:
+                    type: string
+                  schemaVersion:
+                    type: string
+                  summaryRef:
+                    description: SnapshotReference identifies an immutable controller-owned
+                      ConfigMap.
+                    properties:
+                      digest:
+                        type: string
+                      ref:
+                        description: ObjectReference contains enough information to
+                          let you inspect or modify the referred object.
+                        properties:
+                          apiVersion:
+                            description: API version of the referent.
+                            type: string
+                          fieldPath:
+                            description: |-
+                              If referring to a piece of an object instead of an entire object, this string
+                              should contain a valid JSON/Go field access statement, such as desiredState.manifest.containers[2].
+                              For example, if the object reference is to a container within a pod, this would take on a value like:
+                              "spec.containers{name}" (where "name" refers to the name of the container that triggered
+                              the event) or if no container name is specified "spec.containers[2]" (container with
+                              index 2 in this pod). This syntax is chosen only to have some well-defined way of
+                              referencing a part of an object.
+                            type: string
+                          kind:
+                            description: |-
+                              Kind of the referent.
+                              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+                            type: string
+                          name:
+                            description: |-
+                              Name of the referent.
+                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                            type: string
+                          namespace:
+                            description: |-
+                              Namespace of the referent.
+                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/
+                            type: string
+                          resourceVersion:
+                            description: |-
+                              Specific resourceVersion to which this reference is made, if any.
+                              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#concurrency-control-and-consistency
+                            type: string
+                          uid:
+                            description: |-
+                              UID of the referent.
+                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#uids
+                            type: string
+                        type: object
+                        x-kubernetes-map-type: atomic
+                    required:
+                    - digest
+                    - ref
+                    type: object
+                  toolImageDigest:
+                    type: string
+                required:
+                - attemptID
+                - complete
+                - resourceUID
+                - schemaVersion
+                - toolImageDigest
+                type: object
+            type: object
+            x-kubernetes-validations:
+            - message: terminal test status is frozen
+              rule: '!has(oldSelf.phase) || !(oldSelf.phase in [''Succeeded'', ''Failed'',
+                ''Cancelled'', ''TimedOut'']) || self == oldSelf'
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

@@ -1,0 +1,36 @@
+apiVersion: models.modelmanager.io/v1alpha1
+kind: ModelDeploy
+metadata:
+  name: example-omni
+spec:
+  artifactRef:
+    # Create a separate Artifact for a model verified with your Omni image.
+    # Do not assume the HF/MS text example is compatible.
+    name: replace-with-ready-omni-artifact
+  suspend: false
+  workload:
+    kind: Deployment
+  runtime:
+    engine: vllm-omni
+    # Replace with a real registry digest of a compatible v0.32.0 image.
+    image: REPLACE_OMNI_IMAGE_WITH_REAL_DIGEST
+    trustRemoteCode: false
+    parallelism:
+      tensor: 1
+  resources:
+    requests:
+      cpu: "2"
+      memory: 4Gi
+    limits:
+      # Example only; model/image-specific GPU and memory sizing is required.
+      nvidia.com/gpu: "1"
+      memory: 8Gi
+  sharedMemorySize: 1Gi
+  serving:
+    servedModelName: example-omni
+    # Explicit protocol declaration, NOT proof of model/image compatibility.
+    capabilities:
+      - task: TextGeneration
+        api: OpenAIChat
+        inputModalities: [Text]
+        outputModalities: [Text]

@@ -1,0 +1,18 @@
+apiVersion: models.modelmanager.io/v1alpha1
+kind: ModelArtifact
+metadata:
+  name: example-hf
+spec:
+  source:
+    type: HuggingFace
+    repository: Qwen/Qwen2.5-0.5B-Instruct
+    revision: main
+    credentialsSecretRef:
+      name: source-auth
+  modelPath: .
+  storage:
+    # Replace with a StorageClass that actually supports this access mode.
+    storageClassName: REPLACE_STORAGE_CLASS
+    accessModes: [ReadWriteMany]
+    size: 20Gi
+  deletionPolicy: Retain

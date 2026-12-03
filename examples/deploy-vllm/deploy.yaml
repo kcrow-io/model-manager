@@ -1,0 +1,33 @@
+apiVersion: models.modelmanager.io/v1alpha1
+kind: ModelDeploy
+metadata:
+  name: example-vllm
+spec:
+  artifactRef:
+    name: example-hf
+  suspend: false
+  workload:
+    kind: Deployment
+  runtime:
+    engine: vllm
+    # Replace with a real registry digest of a compatible v0.32.0 image.
+    image: REPLACE_VLLM_IMAGE_WITH_REAL_DIGEST
+    trustRemoteCode: false
+    parallelism:
+      tensor: 1
+  resources:
+    requests:
+      cpu: "2"
+      memory: 4Gi
+    limits:
+      # Replace resource name/count according to the installed device plugin.
+      nvidia.com/gpu: "1"
+      memory: 8Gi
+  sharedMemorySize: 1Gi
+  serving:
+    servedModelName: example-vllm
+    capabilities:
+      - task: TextGeneration
+        api: OpenAIChat
+        inputModalities: [Text]
+        outputModalities: [Text]

@@ -1,0 +1,13 @@
+apiVersion: models.modelmanager.io/v1alpha1
+kind: ModelTest
+metadata:
+  name: example-isolated
+spec:
+  deployRef:
+    name: example
+  mode: Isolated
+  checks: [Startup, MinimalRequest]
+  timeout:
+    total: 60m
+    startup: 20m
+    request: 2m

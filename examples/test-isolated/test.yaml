@@ -1,0 +1,14 @@
+apiVersion: models.modelmanager.io/v1alpha1
+kind: ModelTest
+metadata:
+  name: example-isolated-1
+spec:
+  deployRef:
+    name: example-vllm
+  mode: Isolated
+  tasks: [TextGeneration]
+  checks: [Startup, MinimalRequest]
+  timeout:
+    total: 60m
+    startup: 20m
+    request: 2m

@@ -1,0 +1,13 @@
+model-manager {{ .Chart.AppVersion }} is deployed in {{ .Release.Namespace }}.
+
+Check controller rollout:
+  kubectl -n {{ .Release.Namespace }} rollout status deployment/{{ include "model-manager.fullname" . }}
+  kubectl -n {{ .Release.Namespace }} logs deployment/{{ include "model-manager.fullname" . }}
+
+Images must be real pushed name@sha256 references; render fixtures are NOT deployable images.
+This controller watches all namespaces. Run only one release per cluster.
+
+Helm installs CRDs on first install but does NOT upgrade or delete CRDs.
+Before upgrading, review the new CRDs and apply them explicitly:
+  kubectl apply --server-side -f charts/model-manager/crds/
+Do not delete CRDs to upgrade: that also deletes their custom resources.

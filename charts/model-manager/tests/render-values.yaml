@@ -1,0 +1,6 @@
+# RENDER/LINT ONLY: these are synthetic shape-valid digests, NOT real images.
+# Never install a release with this file. It is excluded from chart packages.
+image:
+  digest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+toolImage:
+  digest: sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb

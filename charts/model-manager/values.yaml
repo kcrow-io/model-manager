@@ -1,0 +1,36 @@
+# No released images are assumed. Supply real pushed digests before installing.
+image:
+  repository: ghcr.io/kcrow-io/model-manager
+  digest: "" # Required: sha256:<64 lowercase hex characters>; never a tag.
+  pullPolicy: IfNotPresent
+
+toolImage:
+  repository: ghcr.io/kcrow-io/model-manager-tool
+  digest: "" # Required: a real pushed tool image digest, not the render fixture.
+
+replicaCount: 1
+leaderElect: true
+# Metrics are intentionally disabled; health probes remain enabled on :8081.
+imagePullSecrets: [] # Controller Pod only, e.g. [{name: registry-credentials}].
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    memory: 512Mi
+
+# These settings schedule the controller, not managed inference/tool workloads.
+nodeSelector: {}
+tolerations: []
+affinity: {}

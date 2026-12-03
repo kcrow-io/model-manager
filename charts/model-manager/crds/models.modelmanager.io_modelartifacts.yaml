@@ -1,0 +1,766 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.23.0
+  name: modelartifacts.models.modelmanager.io
+spec:
+  group: models.modelmanager.io
+  names:
+    kind: ModelArtifact
+    listKind: ModelArtifactList
+    plural: modelartifacts
+    shortNames:
+    - ma
+    singular: modelartifact
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .status.phase
+      name: Phase
+      type: string
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            properties:
+              deletionPolicy:
+                default: Retain
+                enum:
+                - Retain
+                - Delete
+                type: string
+              modelPath:
+                default: .
+                description: RelativePath rejects absolute paths, backslashes and
+                  parent traversal. Symlinks require tool-side checks.
+                maxLength: 1024
+                pattern: ^([.]|([.]?[^./\\][^/\\]*|[.][.][^/\\]+))(/([.]|[.]?[^./\\][^/\\]*|[.][.][^/\\]+))*$
+                type: string
+                x-kubernetes-validations:
+                - message: modelPath is immutable
+                  rule: self == oldSelf
+              retryNonce:
+                maxLength: 128
+                type: string
+              source:
+                description: ArtifactSource is immutable, including the credential
+                  reference; Secret contents may rotate.
+                properties:
+                  credentialsSecretRef:
+                    description: LocalObjectReference cannot cross a namespace boundary.
+                    properties:
+                      name:
+                        maxLength: 253
+                        minLength: 1
+                        type: string
+                    required:
+                    - name
+                    type: object
+                  repository:
+                    maxLength: 512
+                    minLength: 1
+                    type: string
+                  revision:
+                    default: main
+                    maxLength: 256
+                    minLength: 1
+                    type: string
+                  type:
+                    enum:
+                    - HuggingFace
+                    - ModelScope
+                    type: string
+                required:
+                - repository
+                - type
+                type: object
+                x-kubernetes-validations:
+                - message: source is immutable; rotate credentials in the referenced
+                    Secret
+                  rule: self == oldSelf
+              storage:
+                properties:
+                  accessModes:
+                    items:
+                      enum:
+                      - ReadWriteOnce
+                      - ReadOnlyMany
+                      - ReadWriteMany
+                      - ReadWriteOncePod
+                      type: string
+                    maxItems: 3
+                    minItems: 1
+                    type: array
+                    x-kubernetes-list-type: set
+                    x-kubernetes-validations:
+                    - message: accessModes are immutable
+                      rule: self == oldSelf
+                  size:
+                    anyOf:
+                    - type: integer
+                    - type: string
+                    pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                    x-kubernetes-int-or-string: true
+                    x-kubernetes-validations:
+                    - message: size must be positive
+                      rule: quantity(string(self)).compareTo(quantity('0')) > 0
+                  storageClassName:
+                    type: string
+                    x-kubernetes-validations:
+                    - message: storageClassName is immutable
+                      rule: self == oldSelf
+                required:
+                - accessModes
+                - size
+                type: object
+                x-kubernetes-validations:
+                - message: storage size may only increase
+                  rule: quantity(string(self.size)).compareTo(quantity(string(oldSelf.size)))
+                    >= 0
+                - message: storageClassName presence is immutable
+                  rule: has(self.storageClassName) == has(oldSelf.storageClassName)
+            required:
+            - source
+            - storage
+            type: object
+          status:
+            properties:
+              attempt:
+                description: AttemptIdentity distinguishes stale Job and tool results
+                  from the current execution.
+                properties:
+                  id:
+                    type: string
+                  jobRef:
+                    description: ObjectReference contains enough information to let
+                      you inspect or modify the referred object.
+                    properties:
+                      apiVersion:
+                        description: API version of the referent.
+                        type: string
+                      fieldPath:
+                        description: |-
+                          If referring to a piece of an object instead of an entire object, this string
+                          should contain a valid JSON/Go field access statement, such as desiredState.manifest.containers[2].
+                          For example, if the object reference is to a container within a pod, this would take on a value like:
+                          "spec.containers{name}" (where "name" refers to the name of the container that triggered
+                          the event) or if no container name is specified "spec.containers[2]" (container with
+                          index 2 in this pod). This syntax is chosen only to have some well-defined way of
+                          referencing a part of an object.
+                        type: string
+                      kind:
+                        description: |-
+                          Kind of the referent.
+                          More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+                        type: string
+                      name:
+                        description: |-
+                          Name of the referent.
+                          More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                        type: string
+                      namespace:
+                        description: |-
+                          Namespace of the referent.
+                          More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/
+                        type: string
+                      resourceVersion:
+                        description: |-
+                          Specific resourceVersion to which this reference is made, if any.
+                          More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#concurrency-control-and-consistency
+                        type: string
+                      uid:
+                        description: |-
+                          UID of the referent.
+                          More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#uids
+                        type: string
+                    type: object
+                    x-kubernetes-map-type: atomic
+                  number:
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  startedAt:
+                    format: date-time
+                    type: string
+                required:
+                - id
+                - number
+                type: object
+              conditions:
+                items:
+                  description: Condition contains details for one aspect of the current
+                    state of this API Resource.
+                  properties:
+                    lastTransitionTime:
+                      description: |-
+                        lastTransitionTime is the last time the condition transitioned from one status to another.
+                        This should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.
+                      format: date-time
+                      type: string
+                    message:
+                      description: |-
+                        message is a human readable message indicating details about the transition.
+                        This may be an empty string.
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      description: |-
+                        observedGeneration represents the .metadata.generation that the condition was set based upon.
+                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
+                        with respect to the current state of the instance.
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      description: |-
+                        reason contains a programmatic identifier indicating the reason for the condition's last transition.
+                        Producers of specific condition types may define expected values and meanings for this field,
+                        and whether the values are considered a guaranteed API.
+                        The value should be a CamelCase string.
+                        This field may not be empty.
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      description: status of the condition, one of True, False, Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: type of condition in CamelCase or in foo.example.com/CamelCase.
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              content:
+                properties:
+                  fileCount:
+                    format: int64
+                    type: integer
+                  manifestDigest:
+                    type: string
+                  manifestPath:
+                    type: string
+                  modelEntry:
+                    description: RelativePath rejects absolute paths, backslashes
+                      and parent traversal. Symlinks require tool-side checks.
+                    maxLength: 1024
+                    pattern: ^([.]|([.]?[^./\\][^/\\]*|[.][.][^/\\]+))(/([.]|[.]?[^./\\][^/\\]*|[.][.][^/\\]+))*$
+                    type: string
+                  totalBytes:
+                    format: int64
+                    type: integer
+                required:
+                - fileCount
+                - manifestDigest
+                - manifestPath
+                - modelEntry
+                - totalBytes
+                type: object
+              facts:
+                properties:
+                  architecture:
+                    description: FactEvidence records why an individual fact is known
+                      or unknown.
+                    properties:
+                      paths:
+                        description: Paths point to metadata files; snippets never
+                          execute remote code.
+                        items:
+                          type: string
+                        type: array
+                      reason:
+                        type: string
+                      state:
+                        enum:
+                        - Known
+                        - Unknown
+                        type: string
+                      values:
+                        items:
+                          type: string
+                        type: array
+                    required:
+                    - state
+                    type: object
+                  candidateTasks:
+                    description: FactEvidence records why an individual fact is known
+                      or unknown.
+                    properties:
+                      paths:
+                        description: Paths point to metadata files; snippets never
+                          execute remote code.
+                        items:
+                          type: string
+                        type: array
+                      reason:
+                        type: string
+                      state:
+                        enum:
+                        - Known
+                        - Unknown
+                        type: string
+                      values:
+                        items:
+                          type: string
+                        type: array
+                    required:
+                    - state
+                    type: object
+                  chatTemplate:
+                    description: FactEvidence records why an individual fact is known
+                      or unknown.
+                    properties:
+                      paths:
+                        description: Paths point to metadata files; snippets never
+                          execute remote code.
+                        items:
+                          type: string
+                        type: array
+                      reason:
+                        type: string
+                      state:
+                        enum:
+                        - Known
+                        - Unknown
+                        type: string
+                      values:
+                        items:
+                          type: string
+                        type: array
+                    required:
+                    - state
+                    type: object
+                  embeddingDimensions:
+                    description: FactEvidence records why an individual fact is known
+                      or unknown.
+                    properties:
+                      paths:
+                        description: Paths point to metadata files; snippets never
+                          execute remote code.
+                        items:
+                          type: string
+                        type: array
+                      reason:
+                        type: string
+                      state:
+                        enum:
+                        - Known
+                        - Unknown
+                        type: string
+                      values:
+                        items:
+                          type: string
+                        type: array
+                    required:
+                    - state
+                    type: object
+                  inputModalities:
+                    description: FactEvidence records why an individual fact is known
+                      or unknown.
+                    properties:
+                      paths:
+                        description: Paths point to metadata files; snippets never
+                          execute remote code.
+                        items:
+                          type: string
+                        type: array
+                      reason:
+                        type: string
+                      state:
+                        enum:
+                        - Known
+                        - Unknown
+                        type: string
+                      values:
+                        items:
+                          type: string
+                        type: array
+                    required:
+                    - state
+                    type: object
+                  outputModalities:
+                    description: FactEvidence records why an individual fact is known
+                      or unknown.
+                    properties:
+                      paths:
+                        description: Paths point to metadata files; snippets never
+                          execute remote code.
+                        items:
+                          type: string
+                        type: array
+                      reason:
+                        type: string
+                      state:
+                        enum:
+                        - Known
+                        - Unknown
+                        type: string
+                      values:
+                        items:
+                          type: string
+                        type: array
+                    required:
+                    - state
+                    type: object
+                  quantization:
+                    description: FactEvidence records why an individual fact is known
+                      or unknown.
+                    properties:
+                      paths:
+                        description: Paths point to metadata files; snippets never
+                          execute remote code.
+                        items:
+                          type: string
+                        type: array
+                      reason:
+                        type: string
+                      state:
+                        enum:
+                        - Known
+                        - Unknown
+                        type: string
+                      values:
+                        items:
+                          type: string
+                        type: array
+                    required:
+                    - state
+                    type: object
+                  tokenizer:
+                    description: FactEvidence records why an individual fact is known
+                      or unknown.
+                    properties:
+                      paths:
+                        description: Paths point to metadata files; snippets never
+                          execute remote code.
+                        items:
+                          type: string
+                        type: array
+                      reason:
+                        type: string
+                      state:
+                        enum:
+                        - Known
+                        - Unknown
+                        type: string
+                      values:
+                        items:
+                          type: string
+                        type: array
+                    required:
+                    - state
+                    type: object
+                  weightFormats:
+                    description: FactEvidence records why an individual fact is known
+                      or unknown.
+                    properties:
+                      paths:
+                        description: Paths point to metadata files; snippets never
+                          execute remote code.
+                        items:
+                          type: string
+                        type: array
+                      reason:
+                        type: string
+                      state:
+                        enum:
+                        - Known
+                        - Unknown
+                        type: string
+                      values:
+                        items:
+                          type: string
+                        type: array
+                    required:
+                    - state
+                    type: object
+                type: object
+              observedGeneration:
+                format: int64
+                type: integer
+              phase:
+                enum:
+                - Pending
+                - Resolving
+                - Downloading
+                - Scanning
+                - Ready
+                - Failed
+                type: string
+              resolvedSource:
+                properties:
+                  commit:
+                    type: string
+                  repository:
+                    type: string
+                  resolvedAt:
+                    format: date-time
+                    type: string
+                  type:
+                    enum:
+                    - HuggingFace
+                    - ModelScope
+                    type: string
+                required:
+                - commit
+                - repository
+                - resolvedAt
+                - type
+                type: object
+              scan:
+                properties:
+                  checked:
+                    items:
+                      type: string
+                    maxItems: 128
+                    type: array
+                  errors:
+                    items:
+                      description: Diagnostic is bounded evidence rather than unstructured
+                        tool output.
+                      properties:
+                        code:
+                          type: string
+                        message:
+                          maxLength: 2048
+                          type: string
+                        path:
+                          type: string
+                      required:
+                      - code
+                      - message
+                      type: object
+                    maxItems: 64
+                    type: array
+                  rulesVersion:
+                    type: string
+                  toolImageDigest:
+                    type: string
+                  unchecked:
+                    items:
+                      description: Diagnostic is bounded evidence rather than unstructured
+                        tool output.
+                      properties:
+                        code:
+                          type: string
+                        message:
+                          maxLength: 2048
+                          type: string
+                        path:
+                          type: string
+                      required:
+                      - code
+                      - message
+                      type: object
+                    maxItems: 128
+                    type: array
+                  warnings:
+                    items:
+                      description: Diagnostic is bounded evidence rather than unstructured
+                        tool output.
+                      properties:
+                        code:
+                          type: string
+                        message:
+                          maxLength: 2048
+                          type: string
+                        path:
+                          type: string
+                      required:
+                      - code
+                      - message
+                      type: object
+                    maxItems: 64
+                    type: array
+                required:
+                - rulesVersion
+                - toolImageDigest
+                type: object
+              storage:
+                properties:
+                  actualCapacity:
+                    anyOf:
+                    - type: integer
+                    - type: string
+                    pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                    x-kubernetes-int-or-string: true
+                  expansionState:
+                    description: ExpansionState follows observed PVC conditions, independently
+                      of artifact readiness.
+                    type: string
+                  pvcRef:
+                    description: ObjectReference contains enough information to let
+                      you inspect or modify the referred object.
+                    properties:
+                      apiVersion:
+                        description: API version of the referent.
+                        type: string
+                      fieldPath:
+                        description: |-
+                          If referring to a piece of an object instead of an entire object, this string
+                          should contain a valid JSON/Go field access statement, such as desiredState.manifest.containers[2].
+                          For example, if the object reference is to a container within a pod, this would take on a value like:
+                          "spec.containers{name}" (where "name" refers to the name of the container that triggered
+                          the event) or if no container name is specified "spec.containers[2]" (container with
+                          index 2 in this pod). This syntax is chosen only to have some well-defined way of
+                          referencing a part of an object.
+                        type: string
+                      kind:
+                        description: |-
+                          Kind of the referent.
+                          More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+                        type: string
+                      name:
+                        description: |-
+                          Name of the referent.
+                          More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                        type: string
+                      namespace:
+                        description: |-
+                          Namespace of the referent.
+                          More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/
+                        type: string
+                      resourceVersion:
+                        description: |-
+                          Specific resourceVersion to which this reference is made, if any.
+                          More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#concurrency-control-and-consistency
+                        type: string
+                      uid:
+                        description: |-
+                          UID of the referent.
+                          More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#uids
+                        type: string
+                    type: object
+                    x-kubernetes-map-type: atomic
+                  requestedCapacity:
+                    anyOf:
+                    - type: integer
+                    - type: string
+                    pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                    x-kubernetes-int-or-string: true
+                required:
+                - actualCapacity
+                - pvcRef
+                - requestedCapacity
+                type: object
+              toolResult:
+                description: ToolResultReference permits restart-safe publication
+                  before Job cleanup.
+                properties:
+                  attemptID:
+                    type: string
+                  complete:
+                    type: boolean
+                  digest:
+                    type: string
+                  reportPath:
+                    type: string
+                  resourceUID:
+                    type: string
+                  schemaVersion:
+                    type: string
+                  summaryRef:
+                    description: SnapshotReference identifies an immutable controller-owned
+                      ConfigMap.
+                    properties:
+                      digest:
+                        type: string
+                      ref:
+                        description: ObjectReference contains enough information to
+                          let you inspect or modify the referred object.
+                        properties:
+                          apiVersion:
+                            description: API version of the referent.
+                            type: string
+                          fieldPath:
+                            description: |-
+                              If referring to a piece of an object instead of an entire object, this string
+                              should contain a valid JSON/Go field access statement, such as desiredState.manifest.containers[2].
+                              For example, if the object reference is to a container within a pod, this would take on a value like:
+                              "spec.containers{name}" (where "name" refers to the name of the container that triggered
+                              the event) or if no container name is specified "spec.containers[2]" (container with
+                              index 2 in this pod). This syntax is chosen only to have some well-defined way of
+                              referencing a part of an object.
+                            type: string
+                          kind:
+                            description: |-
+                              Kind of the referent.
+                              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+                            type: string
+                          name:
+                            description: |-
+                              Name of the referent.
+                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                            type: string
+                          namespace:
+                            description: |-
+                              Namespace of the referent.
+                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/
+                            type: string
+                          resourceVersion:
+                            description: |-
+                              Specific resourceVersion to which this reference is made, if any.
+                              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#concurrency-control-and-consistency
+                            type: string
+                          uid:
+                            description: |-
+                              UID of the referent.
+                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#uids
+                            type: string
+                        type: object
+                        x-kubernetes-map-type: atomic
+                    required:
+                    - digest
+                    - ref
+                    type: object
+                  toolImageDigest:
+                    type: string
+                required:
+                - attemptID
+                - complete
+                - resourceUID
+                - schemaVersion
+                - toolImageDigest
+                type: object
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

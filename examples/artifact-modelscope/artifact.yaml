@@ -1,0 +1,17 @@
+apiVersion: models.modelmanager.io/v1alpha1
+kind: ModelArtifact
+metadata:
+  name: example-ms
+spec:
+  source:
+    type: ModelScope
+    repository: qwen/Qwen2.5-0.5B-Instruct
+    revision: master
+    credentialsSecretRef:
+      name: modelscope-auth
+  modelPath: .
+  storage:
+    storageClassName: REPLACE_STORAGE_CLASS
+    accessModes: [ReadWriteMany]
+    size: 20Gi
+  deletionPolicy: Retain

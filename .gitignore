@@ -1,0 +1,28 @@
+# Build and test outputs
+/bin/
+/artifacts/
+*.test
+*.out
+*.prof
+coverage*
+__pycache__/
+*.pyc
+.tmp*/
+
+# Local design documents
+/docs/design/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+/kubeconfig
+/kubeconfig.*
+/config/local*.yaml
+
+# Editor / OS files
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store

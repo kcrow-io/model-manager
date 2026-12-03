@@ -1,0 +1,18 @@
+apiVersion: models.modelmanager.io/v1alpha1
+kind: ModelTest
+metadata:
+  name: example-online-1
+spec:
+  deployRef:
+    name: example-vllm
+  mode: Online
+  tasks: [TextGeneration]
+  checks: [MinimalRequest, Performance]
+  performance:
+    concurrency: 1
+    requestCount: 10
+    streaming: true
+  timeout:
+    total: 30m
+    startup: 10m
+    request: 2m

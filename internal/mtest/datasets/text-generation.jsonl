@@ -1,0 +1,3 @@
+{"schemaVersion":"mtest/v1","task":"TextGeneration","input":"Reply with only the result: 1 + 1 = ?","reference":"2"}
+{"schemaVersion":"mtest/v1","task":"TextGeneration","input":"Reply with only the English word for the color of a clear daytime sky.","reference":"blue"}
+{"schemaVersion":"mtest/v1","task":"TextGeneration","input":"Repeat exactly this word and nothing else: hello","reference":"hello"}
